@@ -1,0 +1,17 @@
+[project]
+name = "cognitive-breakdown-agent"
+version = "0.2.0"
+description = "Break a complex goal into a validated, dependency-aware task graph (deterministic or LLM-backed)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["pydantic>=2.7,<3"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<9"]
+
+[project.scripts]
+cognitive-agent = "cognitive_agent.__main__:main"
+
+[tool.setuptools]
+packages = ["cognitive_agent"]
