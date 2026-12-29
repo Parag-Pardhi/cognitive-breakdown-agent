@@ -4,12 +4,13 @@
 
 Turns a complex goal into a **validated task graph**: tasks with priorities, dependencies and per-task validation checks, plus risks and success criteria. The graph is checked for unknown dependencies, duplicate ids and cycles, then analysed to show what can run in parallel and which chain of tasks sets the minimum duration.
 
-Two planning modes share one schema and one validator:
+Three planning modes share one schema and one validator:
 
 | Mode | Needs | Behaviour |
 |------|-------|-----------|
 | `deterministic` (default) | nothing | Picks a template (software, data/ML, research) from the goal text. Fast, reproducible, no API key. |
 | `llm` | any OpenAI-compatible endpoint | The model proposes the plan as JSON. Output is schema- and graph-validated, repaired with error feedback on failure, and falls back to the deterministic planner if it keeps failing. |
+| `langgraph` | the same endpoint, plus the `langgraph` extra | Same prompt, validation, repair and fallback as `llm`, orchestrated as a LangGraph state graph. |
 
 ## Why validation matters
 
@@ -67,6 +68,23 @@ python -m cognitive_agent "Migrate our billing system to event sourcing" --mode 
 
 The LLM client uses only the standard library. Its behaviour (valid output, fenced JSON, repair after bad JSON or a cycle, fallback, no-fallback error) is covered by tests that use a scripted fake transport. It has **not** been run against a live provider in this repository's CI, so treat live-endpoint behaviour as untested.
 
+### LangGraph mode
+
+```bash
+pip install -e ".[langgraph]"
+python -m cognitive_agent "Migrate our billing system to event sourcing" --mode langgraph
+```
+
+```mermaid
+flowchart LR
+    S([start]) --> generate --> validate
+    validate -->|valid| E([end])
+    validate -->|invalid, attempts left| repair --> generate
+    validate -->|attempts used up| fallback --> E
+```
+
+Needs Python 3.11+ (the other modes run on 3.10). It uses the same environment variables as LLM mode. State (messages, attempts, last error, plan) is a typed dict, repair messages are appended by a reducer, and one conditional edge decides between finishing, repairing and falling back. Tests run both planners on the same scripted replies and check that they send identical prompts and return identical plans. The plain-Python `llm` mode stays as the dependency-free option.
+
 ## Python API
 
 ```python
@@ -85,8 +103,9 @@ cognitive_agent/
   graph.py     # validation, execution waves, critical path, Mermaid export
   planner.py   # deterministic domain templates
   llm.py       # OpenAI-compatible planner with repair loop and fallback
+  langgraph_planner.py  # the same loop as a LangGraph state graph (optional extra)
   __main__.py  # CLI
-tests/         # 22 tests: templates, graph analysis, LLM repair/fallback
+tests/         # 32 tests: templates, graph analysis, LLM repair/fallback, LangGraph parity
 ```
 
 ## Testing

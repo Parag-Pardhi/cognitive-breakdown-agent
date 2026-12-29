@@ -9,6 +9,7 @@ dependencies = ["pydantic>=2.7,<3"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<9"]
+langgraph = ["langgraph>=1.3,<2"]
 
 [project.scripts]
 cognitive-agent = "cognitive_agent.__main__:main"
