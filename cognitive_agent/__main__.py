@@ -7,10 +7,17 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="cognitive_agent", description="Break a complex goal into a validated task graph")
     parser.add_argument("goal", help="Complex goal to decompose")
     parser.add_argument("--format", choices=["json", "markdown", "mermaid"], default="json")
-    parser.add_argument("--mode", choices=["deterministic", "llm"], default="deterministic")
+    parser.add_argument("--mode", choices=["deterministic", "llm", "langgraph"], default="deterministic")
     args = parser.parse_args()
 
-    planner = LLMPlanner() if args.mode == "llm" else Planner()
+    if args.mode == "langgraph":
+        try:
+            from .langgraph_planner import LangGraphPlanner
+        except ImportError:
+            parser.error('langgraph mode needs: pip install -e ".[langgraph]"')
+        planner = LangGraphPlanner()
+    else:
+        planner = LLMPlanner() if args.mode == "llm" else Planner()
     plan = planner.plan(args.goal)
     if getattr(planner, "used_fallback", False):
         print("note: LLM output was invalid; used deterministic fallback plan\n")
