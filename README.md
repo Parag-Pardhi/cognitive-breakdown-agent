@@ -57,6 +57,20 @@ Example (`--format markdown`) ends with the execution order the graph implies:
 Critical path: T1 -> T2 -> T4 -> T5 -> T6
 ```
 
+### Time estimates
+
+Each task can have an optional `days` estimate. When every task has one, the critical path is the chain that takes the longest, not the one with the most tasks:
+
+```bash
+python -m cognitive_agent "Train a model" --format markdown --days T1=1,T2=2,T3=5,T4=2,T5=3,T6=1.5
+```
+
+```
+Critical path (12.5 days): T1 -> T3 -> T4 -> T5 -> T6
+```
+
+If any estimate is missing, it goes back to counting tasks and shows no total. The LLM modes ask the model for estimates; the templates have none, because any number would be made up. A zero, negative or non-numeric estimate from a model fails validation and is sent back for repair.
+
 ### LLM mode
 
 ```bash
@@ -93,6 +107,7 @@ from cognitive_agent import Planner, execution_waves, critical_path
 plan = Planner().plan("Launch a production FastAPI service")
 print(execution_waves(plan))   # [['T1'], ['T2'], ...]
 print(critical_path(plan))
+# critical_path_days(plan) gives the total once every task has an estimate, otherwise None
 ```
 
 ## Project layout
@@ -105,7 +120,7 @@ cognitive_agent/
   llm.py       # OpenAI-compatible planner with repair loop and fallback
   langgraph_planner.py  # the same loop as a LangGraph state graph (optional extra)
   __main__.py  # CLI
-tests/         # 32 tests: templates, graph analysis, LLM repair/fallback, LangGraph parity
+tests/         # 48 tests: templates, graph analysis, estimates, LLM repair/fallback, LangGraph parity
 ```
 
 ## Testing
@@ -117,7 +132,8 @@ pytest -q
 ## Limitations
 
 - Deterministic mode uses three fixed templates chosen by keyword; it is a transparent baseline, not open-ended reasoning.
-- Critical path counts tasks, not durations; tasks have no time estimates yet.
+- The critical path in days assumes enough people for all parallel work, so it is the shortest possible duration, not a forecast. It is only as good as the estimates.
+- Estimates from a live model have not been tested or compared with real durations.
 - Plans are not executed; this project produces and validates them.
 
 ## License

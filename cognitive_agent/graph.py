@@ -53,17 +53,30 @@ def execution_waves(plan: Plan) -> list[list[str]]:
 
 
 def critical_path(plan: Plan) -> list[str]:
-    """Longest dependency chain (by number of tasks): the minimum sequence that cannot be parallelised."""
-    by_id = {t.id: t for t in plan.tasks}
-    memo: dict[str, list[str]] = {}
+    """Longest dependency chain: the sequence that sets the minimum duration, however many people help.
 
-    def longest(tid: str) -> list[str]:
+    Measured in days if every task has an estimate, otherwise in number of tasks.
+    """
+    by_id = {t.id: t for t in plan.tasks}
+    timed = all(t.days is not None for t in plan.tasks)
+    memo: dict[str, tuple[float, list[str]]] = {}
+
+    def longest(tid: str) -> tuple[float, list[str]]:
         if tid not in memo:
-            deps = by_id[tid].dependencies
-            memo[tid] = (max((longest(d) for d in deps), key=len) if deps else []) + [tid]
+            task = by_id[tid]
+            length, path = max((longest(d) for d in task.dependencies), key=lambda x: x[0], default=(0, []))
+            memo[tid] = (length + (task.days if timed else 1), path + [tid])
         return memo[tid]
 
-    return max((longest(t.id) for t in plan.tasks), key=len)
+    return max((longest(t.id) for t in plan.tasks), key=lambda x: x[0])[1]
+
+
+def critical_path_days(plan: Plan) -> float | None:
+    """Shortest possible duration in days, or None unless every task has an estimate."""
+    if any(t.days is None for t in plan.tasks):
+        return None
+    days = {t.id: t.days for t in plan.tasks}
+    return sum(days[tid] for tid in critical_path(plan))
 
 
 def to_mermaid(plan: Plan) -> str:
