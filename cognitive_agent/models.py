@@ -1,4 +1,4 @@
-from typing import List, Literal
+from typing import List, Literal, Optional
 from pydantic import BaseModel, Field
 
 class Task(BaseModel):
@@ -8,6 +8,7 @@ class Task(BaseModel):
     priority: Literal["low", "medium", "high", "critical"] = "medium"
     dependencies: List[str] = Field(default_factory=list)
     validation: str
+    days: Optional[float] = Field(default=None, gt=0, allow_inf_nan=False)  # estimated working days
 
 class Plan(BaseModel):
     goal: str

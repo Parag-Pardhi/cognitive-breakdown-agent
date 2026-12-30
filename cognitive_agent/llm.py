@@ -21,7 +21,7 @@ from .planner import Planner
 SYSTEM_PROMPT = (
     "You decompose a goal into an executable plan. Reply with ONLY a JSON object with keys: "
     "goal (string), assumptions (list of strings), tasks (list of objects with id like T1, title, objective, "
-    "priority one of low|medium|high|critical, dependencies list of task ids, validation string), "
+    "priority one of low|medium|high|critical, dependencies list of task ids, validation string, days estimated working days as a positive number), "
     "risks (list of strings), success_criteria (list of strings). Task dependencies must form an acyclic graph "
     "and reference only ids that exist."
 )
